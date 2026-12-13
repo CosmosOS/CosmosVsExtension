@@ -13,14 +13,14 @@ Available from the **Cosmos** menu (under Extensions), the **Cosmos OS** tool wi
 - Live kernel diagnostics while debugging: threads, GC, memory and a page map
 - Edit project properties in Visual Studio's own Project Properties: **Cosmos** and **QEMU** pages for the target architecture, kernel features, QEMU machine, devices (network card, keyboard, mouse, audio), disks and port forwards
 - Run the Cosmos kernel test suites (in the Cosmos repository)
-- Check and install the toolchain (.NET 10 SDK, Cosmos CLI, QEMU, GDB)
+- Check and install the toolchain (.NET SDK, Cosmos CLI, QEMU, GDB)
 - Clean build outputs
 
 ## Requirements
 
 - Visual Studio 2026 (or 2022 17.14+), Community edition or higher
 - The **Linux and embedded development with C++** workload, for debugging (it provides the GDB debug engine)
-- [.NET SDK 10.0](https://dotnet.microsoft.com/download)+
+- [.NET SDK](https://dotnet.microsoft.com/download) 10 or 11: a kernel targets net10.0 or net11.0, chosen in the kernel properties
 - [Cosmos.Tools](https://www.nuget.org/packages/Cosmos.Tools) CLI, QEMU, and GDB (`gdb-multiarch` for ARM64)
 
 Missing tools can be installed from the extension.

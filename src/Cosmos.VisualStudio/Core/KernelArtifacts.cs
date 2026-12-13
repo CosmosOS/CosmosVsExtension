@@ -26,7 +26,9 @@ namespace Cosmos.VisualStudio.Core
         /// artifacts directory (<c>&lt;root&gt;/artifacts/bin/&lt;proj&gt;/debug_linux-&lt;arch&gt;</c>),
         /// where the root is wherever the repo's Directory.Build.props lives, so
         /// every folder from the project up to the workspace root is tried. Older
-        /// layouts drop the binary under <c>bin/Debug/net10.0/linux-&lt;arch&gt;</c>.
+        /// layouts drop the binary under <c>bin/Debug/&lt;tfm&gt;/linux-&lt;arch&gt;</c>,
+        /// one folder per target framework built (net10.0, net11.0): the one written
+        /// last is tried first.
         /// </summary>
         public static string ResolveKernelElf(IEnumerable<string> rootDirs, string projectDir, string projectName, string arch)
         {
@@ -42,7 +44,7 @@ namespace Cosmos.VisualStudio.Core
                     candidates.Add(Path.Combine(root, "artifacts", "bin", projectName, "debug_linux-" + arch));
                 }
             }
-            candidates.Add(Path.Combine(projectDir, "bin", "Debug", "net10.0", "linux-" + arch));
+            candidates.AddRange(LegacyOutputDirectories(projectDir, arch));
 
             foreach (string dir in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
             {
@@ -63,6 +65,21 @@ namespace Cosmos.VisualStudio.Core
                 }
             }
             return null;
+        }
+
+        /// <summary><c>bin/Debug/&lt;tfm&gt;/linux-&lt;arch&gt;</c> for every target framework built, the one written last first.</summary>
+        private static IEnumerable<string> LegacyOutputDirectories(string projectDir, string arch)
+        {
+            string root = Path.Combine(projectDir, "bin", "Debug");
+            if (!Directory.Exists(root))
+            {
+                return Enumerable.Empty<string>();
+            }
+            return Directory.GetDirectories(root)
+                .Select(framework => Path.Combine(framework, "linux-" + arch))
+                .Where(Directory.Exists)
+                .OrderByDescending(Directory.GetLastWriteTimeUtc)
+                .ToList();
         }
 
         private static IEnumerable<string> SelfAndAncestors(string dir)

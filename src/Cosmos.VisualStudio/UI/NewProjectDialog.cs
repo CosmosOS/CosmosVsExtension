@@ -14,13 +14,15 @@ using Microsoft.VisualStudio.Shell.Interop;
 
 namespace Cosmos.VisualStudio.UI
 {
-    /// <summary>Asks for the new kernel's name, language, architecture and location.</summary>
+    /// <summary>Asks for the new kernel's name, language, .NET version, architecture and location.</summary>
     internal sealed class NewProjectDialog : DialogWindow
     {
         private static readonly Regex ValidName = new Regex("^[a-zA-Z][a-zA-Z0-9_]*$");
 
         private readonly TextBox nameBox;
         private readonly ComboBox languageBox;
+        private readonly ComboBox frameworkBox;
+        private readonly bool chooseFramework;
         private readonly ComboBox archBox;
         private readonly TextBox locationBox;
         private readonly CheckBox subfolderBox;
@@ -29,7 +31,11 @@ namespace Cosmos.VisualStudio.UI
         private readonly TextBlock previewText;
         private readonly Button createButton;
 
-        public NewProjectDialog(string defaultLocation, string defaultArch, bool solutionOpen)
+        /// <param name="chooseFramework">
+        /// Whether the installed templates take a .NET version: those from before
+        /// .NET 11 support create net10.0 kernels, and the list is hidden for them.
+        /// </param>
+        public NewProjectDialog(string defaultLocation, string defaultArch, bool solutionOpen, bool chooseFramework)
         {
             Title = "New Cosmos Kernel Project";
             Width = 560;
@@ -60,6 +66,18 @@ namespace Cosmos.VisualStudio.UI
             }
             languageBox.SelectedIndex = 0;
             root.Children.Add(Theme.Field("Language", languageBox));
+
+            this.chooseFramework = chooseFramework;
+            frameworkBox = new ComboBox();
+            foreach (QemuChoice framework in KernelConfigSettings.TargetFrameworks.Reverse())
+            {
+                string label = framework.Value == "net11.0" ? framework.Label + " (needs the .NET 11 SDK)" : framework.Label;
+                frameworkBox.Items.Add(new ComboBoxItem { Content = label, Tag = framework.Value });
+            }
+            frameworkBox.SelectedIndex = 0;
+            FrameworkElement frameworkField = Theme.Field(".NET version", frameworkBox);
+            frameworkField.Visibility = chooseFramework ? Visibility.Visible : Visibility.Collapsed;
+            root.Children.Add(frameworkField);
 
             archBox = new ComboBox();
             archBox.Items.Add(new ComboBoxItem { Content = "x64 — Intel/AMD 64-bit (recommended for most users)", Tag = "x64" });
@@ -121,6 +139,9 @@ namespace Cosmos.VisualStudio.UI
         public string ProjectName => nameBox.Text.Trim();
 
         public KernelLanguage KernelLanguage => (languageBox.SelectedItem as ComboBoxItem)?.Tag as KernelLanguage ?? KernelLanguage.CSharp;
+
+        /// <summary>The .NET version the kernel targets, null when the templates take none.</summary>
+        public string TargetFramework => chooseFramework ? (frameworkBox.SelectedItem as ComboBoxItem)?.Tag as string : null;
 
         public string Architecture => (archBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "x64";
 

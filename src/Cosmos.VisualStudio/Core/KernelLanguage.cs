@@ -51,6 +51,18 @@ namespace Cosmos.VisualStudio.Core
 
         private static readonly Regex ShortName = new Regex(@"(?<=^|\s)cosmos-kernel(-[a-z]+)?(?=\s|$)");
 
+        /// <summary>The template option that picks the .NET version the kernel targets.</summary>
+        public const string FrameworkOption = "--framework";
+
+        private static readonly Regex FrameworkOptionName = new Regex(@"(?<=^|\s)--framework(?=\s|$)", RegexOptions.Multiline);
+
+        /// <summary>
+        /// Whether a kernel template takes <see cref="FrameworkOption"/>, read from
+        /// the output of <c>dotnet new &lt;template&gt; --help</c>. The templates from
+        /// before .NET 11 support take no such option and create net10.0 kernels.
+        /// </summary>
+        public static bool AcceptsFramework(string helpOutput) => FrameworkOptionName.IsMatch(helpOutput ?? "");
+
         /// <summary>
         /// The short names of the kernel templates in the output of
         /// <c>dotnet new list cosmos-kernel</c>. Only the table is read: the
