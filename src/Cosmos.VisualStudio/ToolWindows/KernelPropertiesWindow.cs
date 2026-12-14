@@ -179,7 +179,7 @@ namespace Cosmos.VisualStudio.ToolWindows
         {
             var panel = new StackPanel();
 
-            ComboBox framework = Combo(new[] { new QemuChoice("net10.0", ".NET 10") }, props.TargetFramework);
+            ComboBox framework = Combo(KernelConfigSettings.TargetFrameworks, props.TargetFramework);
             framework.SelectionChanged += (s, e) => { props.TargetFramework = Selected(framework) ?? props.TargetFramework; Save(); };
             panel.Children.Add(Theme.Field(".NET Version", framework));
 

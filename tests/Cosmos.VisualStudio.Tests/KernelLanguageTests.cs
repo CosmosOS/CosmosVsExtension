@@ -79,6 +79,30 @@ For details on the exit code, refer to https://aka.ms/templating-exit-codes#103
             Assert.False(CosmosProject.IsProjectFile(@"C:\src\Native\Native.vcxproj"));
         }
 
+        [Fact]
+        public void FrameworkOptionIsReadFromTheTemplateHelp()
+        {
+            // The end of dotnet new cosmos-kernel-csharp --help, templates with and without the option.
+            const string WithFramework = @"Template options:
+  -f, --framework <choice>  The .NET the kernel targets.
+                            Type: choice
+                              net11.0  .NET 11
+                              net10.0  .NET 10
+                            Default: net11.0
+";
+            const string WithoutFramework = @"  -lang, --language <C#>  Specifies the template language to instantiate.
+  --type <project>        Specifies the template type to instantiate.
+
+Template options:
+   (No options)
+";
+            Assert.True(KernelTemplates.AcceptsFramework(WithFramework));
+            Assert.True(KernelTemplates.AcceptsFramework(WithFramework.Replace("\n", "\r\n")));
+            Assert.False(KernelTemplates.AcceptsFramework(WithoutFramework));
+            Assert.False(KernelTemplates.AcceptsFramework("  --frameworks <list>"));
+            Assert.False(KernelTemplates.AcceptsFramework(null));
+        }
+
         private static List<string> Sorted(IEnumerable<string> names)
         {
             var list = new List<string>(names);

@@ -65,6 +65,13 @@ namespace Cosmos.VisualStudio.Core
             new QemuChoice("arm64", "ARM64")
         };
 
+        /// <summary>The .NET versions a Cosmos kernel can target, as the project file names them.</summary>
+        public static IReadOnlyList<QemuChoice> TargetFrameworks { get; } = new[]
+        {
+            new QemuChoice("net10.0", ".NET 10"),
+            new QemuChoice("net11.0", ".NET 11")
+        };
+
         public static IReadOnlyList<KernelConfigSetting> All { get; } = CreateAll();
 
         private static IReadOnlyList<KernelConfigSetting> CreateAll()

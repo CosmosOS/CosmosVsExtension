@@ -105,6 +105,21 @@ namespace Cosmos.VisualStudio.Tests
         }
 
         [Fact]
+        public void LegacyElfOfTheFrameworkBuiltLastWins()
+        {
+            using var dir = new TempDir();
+            string projectDir = dir.Combine("MyKernel");
+            string net10 = dir.Write("MyKernel/bin/Debug/net10.0/linux-x64/MyKernel.elf", "");
+            string net11 = dir.Write("MyKernel/bin/Debug/net11.0/linux-x64/MyKernel.elf", "");
+            Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(net10), DateTime.UtcNow.AddMinutes(-10));
+            Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(net11), DateTime.UtcNow);
+            Assert.Equal(net11, KernelArtifacts.ResolveKernelElf(Array.Empty<string>(), projectDir, "MyKernel", "x64"));
+
+            Directory.SetLastWriteTimeUtc(Path.GetDirectoryName(net10), DateTime.UtcNow.AddMinutes(10));
+            Assert.Equal(net10, KernelArtifacts.ResolveKernelElf(Array.Empty<string>(), projectDir, "MyKernel", "x64"));
+        }
+
+        [Fact]
         public void BuildIsOutOfDateWhenSourcesAreNewer()
         {
             using var dir = new TempDir();

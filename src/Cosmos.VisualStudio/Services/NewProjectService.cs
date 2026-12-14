@@ -68,13 +68,15 @@ namespace Cosmos.VisualStudio.Services
             {
                 return;
             }
+            bool chooseFramework = await AcceptsFrameworkAsync(templates);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
             string solutionDir = package.Workspace.SolutionDirectory;
             var dialog = new NewProjectDialog(
                 solutionDir ?? DefaultProjectsLocation(),
                 package.Options.DefaultArchitecture.ToString(),
-                solutionOpen: solutionDir != null && !package.Workspace.IsOpenFolder);
+                solutionOpen: solutionDir != null && !package.Workspace.IsOpenFolder,
+                chooseFramework);
             if (dialog.ShowModal() != true)
             {
                 return;
@@ -82,6 +84,7 @@ namespace Cosmos.VisualStudio.Services
 
             string name = dialog.ProjectName;
             KernelLanguage language = dialog.KernelLanguage;
+            string framework = dialog.TargetFramework;
             string arch = dialog.Architecture;
             string projectDir = dialog.ProjectDirectory;
 
@@ -102,6 +105,10 @@ namespace Cosmos.VisualStudio.Services
             pane.Show();
             pane.WriteLine("Creating Cosmos kernel project: " + name);
             pane.WriteLine("Language: " + language.Name);
+            if (framework != null)
+            {
+                pane.WriteLine(".NET: " + framework);
+            }
             pane.WriteLine("Architecture: " + arch);
             pane.WriteLine("Location: " + projectDir);
             pane.WriteLine();
@@ -118,7 +125,14 @@ namespace Cosmos.VisualStudio.Services
 
             // -o keeps the files directly in projectDir (the template prefers a
             // name folder of its own otherwise).
-            int code = await RunAsync(pane, projectDir, "new", template, "-n", name, "-o", projectDir, "--force");
+            var args = new List<string> { "new", template, "-n", name, "-o", projectDir };
+            if (framework != null)
+            {
+                args.Add(KernelTemplates.FrameworkOption);
+                args.Add(framework);
+            }
+            args.Add("--force");
+            int code = await RunAsync(pane, projectDir, args.ToArray());
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             string projectFile = Path.Combine(projectDir, name + language.ProjectExtension);
             if (code != 0 || !File.Exists(projectFile))
@@ -189,6 +203,21 @@ namespace Cosmos.VisualStudio.Services
             }
             pane.WriteLine();
             return templates;
+        }
+
+        /// <summary>
+        /// Whether the installed kernel templates take a .NET version. They come in
+        /// one package, so the C# template answers for all of them.
+        /// </summary>
+        private static async Task<bool> AcceptsFrameworkAsync(ISet<string> templates)
+        {
+            string template = KernelLanguage.CSharp.FindTemplate(templates) ?? templates.FirstOrDefault();
+            if (template == null)
+            {
+                return false;
+            }
+            ProcessResult help = await Task.Run(() => CosmosTools.Run(CosmosTools.DotnetPath, new[] { "new", template, "--help" }, timeoutMs: 60000));
+            return KernelTemplates.AcceptsFramework(help.Output);
         }
 
         private static async Task<ISet<string>> ListTemplatesAsync()
