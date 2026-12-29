@@ -24,6 +24,7 @@ namespace Cosmos.VisualStudio.Core
                 // gdb's source takes the rest of the line as the file name, spaces included.
                 commands.Add(("source " + printersScript.Replace('\\', '/'), true));
                 commands.Add(("-enable-pretty-printing", true));
+                commands.Add(("-enable-frame-filters", true));
             }
 
             var options = new XElement(Ns + "LocalLaunchOptions",

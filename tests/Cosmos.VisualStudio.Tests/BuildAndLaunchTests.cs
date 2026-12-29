@@ -156,6 +156,7 @@ namespace Cosmos.VisualStudio.Tests
                 Assert.Equal("set disassembly-flavor intel", commands[1]);
                 Assert.Equal("source " + script.Replace('\\', '/'), commands[2]);
                 Assert.Equal("-enable-pretty-printing", commands[3]);
+                Assert.Equal("-enable-frame-filters", commands[4]);
             }
         }
 
