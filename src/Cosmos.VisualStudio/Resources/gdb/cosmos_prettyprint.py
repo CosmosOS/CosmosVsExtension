@@ -1,10 +1,14 @@
-# Pretty-printers for NativeAOT managed types in the Cosmos kernel.
+# Pretty-printers for NativeAOT managed types in the Cosmos kernel, and a
+# frame filter for the methods gdb knows little about.
 #
 # NativeAOT emits DWARF DW_TAG_class_type entries for managed types, so gdb
 # already knows the field layout (String._stringLength, __Array<T>.m_Data, etc).
 # These printers render those layouts as C# values rather than raw structs.
 
+import os
+
 import gdb
+from gdb.FrameDecorator import FrameDecorator
 
 
 def _read_utf16(addr, length):
@@ -109,8 +113,65 @@ def cosmos_lookup(val):
     return None
 
 
+class KernelFrame(FrameDecorator):
+    """What the debugger is told about a frame.
+
+    A method without debug information has no scope of its own. gdb's MI then
+    lists the variables of the enclosing file block, which in a kernel is every
+    static field: 600 locals, each one a round trip for the Locals window.
+    FrameDecorator stops at the function, so the frame has no locals instead.
+    The line gdb finds for such a method is the last one of another method.
+
+    A method of a package has the path of the machine that built the package.
+    Visual Studio asks where that file is in a dialog at each new one, so a
+    file that is not on this machine goes into the name of the frame instead.
+    gdb looks for such a file by its name alone in the folder of the project,
+    and takes the Kernel.cs there for the one of Cosmos.Kernel.System.
+    """
+
+    def __init__(self, base):
+        super().__init__(base)
+        frame = self.inferior_frame()
+        sal = frame.find_sal()
+        known = frame.function() is not None and sal.symtab is not None
+        self.path = sal.symtab.fullname() if known else None
+        self.source_line = sal.line if known else None
+        self.on_disk = known and os.path.exists(self.path) and self.is_recorded_file(sal.symtab)
+
+    def is_recorded_file(self, symtab):
+        """Whether the file gdb found is the one the debug information names."""
+        if os.path.exists(symtab.filename):
+            return True
+        # A relative name: gdb has put the folder of the compilation before it.
+        return os.path.normcase(self.path).endswith(os.path.normcase(symtab.filename))
+
+    def function(self):
+        name = super().function()
+        if self.path is None or self.on_disk:
+            return name
+        return "{} ({}:{})".format(name, os.path.basename(self.path), self.source_line)
+
+    def filename(self):
+        return self.path if self.on_disk else None
+
+    def line(self):
+        return self.source_line if self.on_disk else None
+
+
+class KernelFrameFilter:
+    """Puts KernelFrame around every frame, once -enable-frame-filters is sent."""
+
+    name = "cosmos"
+    enabled = True
+    priority = 100
+
+    def filter(self, frames):
+        return map(KernelFrame, frames)
+
+
 def register():
     gdb.pretty_printers.append(cosmos_lookup)
+    gdb.frame_filters[KernelFrameFilter.name] = KernelFrameFilter()
 
 
 register()
