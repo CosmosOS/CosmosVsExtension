@@ -1,6 +1,6 @@
 # Cosmos OS for Visual Studio
 
-Visual Studio extension for [Cosmos gen3](https://github.com/valentinbreiz/nativeaot-patcher), the NativeAOT-based C# kernel framework. Create, build, run and debug a kernel without leaving the IDE.
+Visual Studio extension for [Cosmos gen3](https://github.com/CosmosOS/Cosmos), the NativeAOT-based C# kernel framework. Create, build, run and debug a kernel without leaving the IDE.
 
 ## Features
 
@@ -35,7 +35,7 @@ cosmos install
 cosmos check
 ```
 
-On Windows, you can run `CosmosSetup-<version>-windows.exe` from the [nativeaot-patcher releases](https://github.com/valentinbreiz/nativeaot-patcher/releases) instead.
+On Windows, you can run `CosmosSetup-<version>-windows.exe` from the [nativeaot-patcher releases](https://github.com/CosmosOS/Cosmos/releases) instead.
 
 ## Running and debugging
 
@@ -79,7 +79,7 @@ The unit tests cover the IDE-independent code under `src/Cosmos.VisualStudio/Cor
 
 ## Documentation
 
-[User Guide](https://valentinbreiz.github.io/nativeaot-patcher/articles/user/install.html) — installation, kernel startup, filesystem, network, graphics and debugging.
+[User Guide](https://cosmosos.github.io/articles/user/install.html) — installation, kernel startup, filesystem, network, graphics and debugging.
 
 Also available for [VS Code](https://github.com/CosmosOS/CosmosVsCodeExtension) and [Rider](https://github.com/CosmosOS/CosmosRiderExtension).
 
