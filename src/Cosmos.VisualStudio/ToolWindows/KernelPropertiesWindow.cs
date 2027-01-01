@@ -205,6 +205,10 @@ namespace Cosmos.VisualStudio.ToolWindows
 
             TextBox kernelClass = TextField(props.KernelClass, v => { props.KernelClass = v; QueueSave(); });
             panel.Children.Add(Theme.Field("Kernel Entry Class", kernelClass, "Fully qualified class name (e.g., MyKernel.Kernel)"));
+
+            panel.Children.Add(Switch("Optimize Debug Builds",
+                "Turn off to break in and step into short methods, which the optimizer inlines. The kernel then runs several times slower. Release builds stay optimized. Cosmos versions without CosmosOptimize ignore it",
+                props.OptimizeDebug, v => { props.OptimizeDebug = v; Save(); }));
             return panel;
         }
 
@@ -213,12 +217,7 @@ namespace Cosmos.VisualStudio.ToolWindows
             var panel = new StackPanel();
             void Add(string key, string label, string hint, bool value, Action<bool> set)
             {
-                var text = new StackPanel();
-                text.Children.Add(Theme.Text(label, bold: true));
-                text.Children.Add(Theme.Text(hint, gray: true, size: 11.5));
-                var box = new CheckBox { Content = text, IsChecked = value, Margin = new Thickness(0, 0, 0, 12), VerticalContentAlignment = VerticalAlignment.Top };
-                box.Checked += (s, e) => { set(true); UpdateFeatureVisibility(); Save(); };
-                box.Unchecked += (s, e) => { set(false); UpdateFeatureVisibility(); Save(); };
+                CheckBox box = Switch(label, hint, value, v => { set(v); UpdateFeatureVisibility(); Save(); });
                 featureFields[key] = box;
                 panel.Children.Add(box);
             }
@@ -239,6 +238,17 @@ namespace Cosmos.VisualStudio.ToolWindows
             Add("uart", "UART / Serial", "Serial port output. Disabling it silences the serial console the debugger and test runner read",
                 props.EnableUART, v => props.EnableUART = v);
             return panel;
+        }
+
+        private static CheckBox Switch(string label, string hint, bool value, Action<bool> set)
+        {
+            var text = new StackPanel();
+            text.Children.Add(Theme.Text(label, bold: true));
+            text.Children.Add(Theme.Text(hint, gray: true, size: 11.5));
+            var box = new CheckBox { Content = text, IsChecked = value, Margin = new Thickness(0, 0, 0, 12), VerticalContentAlignment = VerticalAlignment.Top };
+            box.Checked += (s, e) => set(true);
+            box.Unchecked += (s, e) => set(false);
+            return box;
         }
 
         /// <summary>

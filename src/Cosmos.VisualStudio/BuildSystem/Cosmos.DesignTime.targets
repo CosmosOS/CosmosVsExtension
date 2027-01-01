@@ -9,6 +9,7 @@
     <ProjectCapability Include="CosmosKernel" />
     <!-- The switches some versions of the SDK don't have: the Cosmos page shows each one under the
          capability of its name. An SDK that has the switch gives it a value. -->
+    <ProjectCapability Include="CosmosOptimize" Condition="'$(CosmosOptimize)' != ''" />
     <ProjectCapability Include="CosmosEnableUsb" Condition="'$(CosmosEnableUsb)' != ''" />
     <ProjectCapability Include="CosmosEnableAudio" Condition="'$(CosmosEnableAudio)' != ''" />
   </ItemGroup>

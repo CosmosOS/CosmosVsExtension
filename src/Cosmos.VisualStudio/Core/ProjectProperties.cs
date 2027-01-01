@@ -62,6 +62,8 @@ namespace Cosmos.VisualStudio.Core
         public string TargetFramework { get; set; } = "net10.0";
         public string TargetArch { get; set; } = "x64";
         public string KernelClass { get; set; } = "";
+        // CosmosOptimize, for Debug builds only: Release stays optimized.
+        public bool OptimizeDebug { get; set; } = true;
         public bool EnableInterrupts { get; set; } = true;
         public bool EnableTimer { get; set; } = true;
         public bool EnableGraphics { get; set; } = true;
@@ -376,6 +378,7 @@ namespace Cosmos.VisualStudio.Core
                 TargetFramework = NonEmpty(GetProperty(content, "TargetFramework"), "net10.0"),
                 TargetArch = targetArch,
                 KernelClass = NonEmpty(kernelClass, name + ".Kernel"),
+                OptimizeDebug = OptimizeSwitch.Read(content),
                 EnableInterrupts = Enabled("CosmosEnableInterrupts"),
                 EnableTimer = Enabled("CosmosEnableTimer"),
                 EnableGraphics = Enabled("CosmosEnableGraphics"),
@@ -415,6 +418,8 @@ namespace Cosmos.VisualStudio.Core
             {
                 content = SetProperty(content, "CosmosKernelClass", props.KernelClass);
             }
+
+            content = OptimizeSwitch.Write(content, props.OptimizeDebug);
 
             content = string.IsNullOrEmpty(props.CCompilerFlags)
                 ? RemoveProperty(content, "CCCompilerFlags")

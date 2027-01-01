@@ -24,6 +24,9 @@ namespace Cosmos.VisualStudio.Core
         /// <summary>The data source persistence of the settings stored in <c>.cosmos/config.json</c>.</summary>
         public const string ConfigPersistence = "CosmosKernelConfig";
 
+        /// <summary>The data source persistence of <c>CosmosOptimize</c>, written for the Debug configuration alone.</summary>
+        public const string OptimizePersistence = "CosmosKernelOptimize";
+
         public const string KernelPage = "CosmosKernel";
         public const string QemuPage = "CosmosQemu";
 
@@ -45,6 +48,16 @@ namespace Cosmos.VisualStudio.Core
                 Description = "Fully qualified name of the kernel class (e.g. MyKernel.Kernel). Defaults to the root namespace followed by .Kernel.",
                 Category = "General"
             });
+            var optimize = new BoolProperty
+            {
+                Name = OptimizeSwitch.Property,
+                DisplayName = "Optimize Debug builds",
+                Description = "Turn off to break in and step into short methods, which the optimizer inlines. The kernel then runs several times slower. Release builds stay optimized.",
+                Category = "General",
+                DataSource = new DataSource { Persistence = OptimizePersistence, HasConfigurationCondition = false }
+            };
+            SetVisibility(optimize, Defined(OptimizeSwitch.Property));
+            rule.Properties.Add(optimize);
 
             const string Interrupts = "(has-evaluated-value \"" + KernelPage + "\" \"CosmosEnableInterrupts\" true)";
             const string Timer = "(has-evaluated-value \"" + KernelPage + "\" \"CosmosEnableTimer\" true)";
