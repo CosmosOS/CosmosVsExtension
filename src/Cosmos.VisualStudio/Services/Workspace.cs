@@ -190,6 +190,16 @@ namespace Cosmos.VisualStudio.Services
             }
         }
 
+        /// <summary>Saves the loaded projects that have unsaved changes.</summary>
+        public void SaveProjects()
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            foreach ((IVsHierarchy hierarchy, _) in LoadedProjects().ToList())
+            {
+                Solution.SaveSolutionElement((uint)__VSSLNSAVEOPTIONS.SLNSAVEOPT_SaveIfDirty, hierarchy, 0);
+            }
+        }
+
         /// <summary>
         /// Opens Visual Studio's Project Properties of the project file, as the
         /// project's Properties command does. False when it isn't a loaded

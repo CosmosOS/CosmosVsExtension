@@ -231,6 +231,8 @@ namespace Cosmos.VisualStudio.Services
 
             if (options.BuildBeforeLaunch)
             {
+                // An edit that is only in memory would leave the build looking up to date.
+                package.Builder.SaveAll();
                 bool outOfDate = await Task.Run(() =>
                     KernelArtifacts.IsBuildOutOfDate(target.ProjectDir, target.Arch) ||
                     (forDebug && KernelArtifacts.ResolveKernelElf(target.RootDirs, target.ProjectDir, target.Name, target.Arch) == null));
