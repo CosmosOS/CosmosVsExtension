@@ -224,8 +224,9 @@ namespace Cosmos.VisualStudio.Core
 
         private static string And(params string[] conditions) => "(and " + string.Join(" ", conditions) + ")";
 
-        // An SDK that doesn't know the switch evaluates it to nothing.
-        private static string Defined(string property) => "(not (has-evaluated-value \"" + KernelPage + "\" \"" + property + "\" \"\"))";
+        // Declared by BuildSystem/Cosmos.DesignTime.targets when the SDK has the switch. The evaluated
+        // value can't tell: the page reads no value as false.
+        private static string Defined(string property) => "(has-project-capability \"" + property + "\")";
 
         private static ValueEditor Editor(string type, params (string Name, string Value)[] metadata)
         {

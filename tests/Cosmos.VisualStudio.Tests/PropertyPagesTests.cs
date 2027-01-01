@@ -171,7 +171,19 @@ namespace Cosmos.VisualStudio.Tests
 
             XElement itemGroup = targets.Root.Elements("ItemGroup").Single();
             Assert.Equal("'$(UsingCosmosSdk)' == 'true'", (string)itemGroup.Attribute("Condition"));
-            Assert.Equal(KernelPropertyPages.Capability, (string)itemGroup.Elements("ProjectCapability").Single().Attribute("Include"));
+            Assert.Equal(KernelPropertyPages.Capability, (string)itemGroup.Elements("ProjectCapability").Single(c => c.Attribute("Condition") == null).Attribute("Include"));
+        }
+
+        [Fact]
+        public void SwitchesShownUnderACapabilityAreTheOnesTheTargetsDeclare()
+        {
+            XDocument targets = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "BuildSystem", "Cosmos.DesignTime.targets"));
+            var declared = targets.Descendants("ProjectCapability").Where(c => c.Attribute("Condition") != null).ToList();
+            IEnumerable<string> used = KernelPropertyPages.CreateRules().SelectMany(r => r.Properties).SelectMany(p => p.Metadata)
+                .SelectMany(m => Regex.Matches(m.Value, "has-project-capability \"([^\"]+)\"")).Select(m => m.Groups[1].Value);
+
+            Assert.Equal(declared.Select(c => (string)c.Attribute("Include")).OrderBy(n => n), used.Distinct().OrderBy(n => n));
+            Assert.All(declared, c => Assert.Equal("'$(" + (string)c.Attribute("Include") + ")' != ''", (string)c.Attribute("Condition")));
         }
     }
 }
