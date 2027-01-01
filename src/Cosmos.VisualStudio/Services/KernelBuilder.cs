@@ -75,7 +75,7 @@ namespace Cosmos.VisualStudio.Services
                 return false;
             }
 
-            SaveAllDocuments();
+            SaveAll();
             errorList.Tasks.Clear();
 
             OutputPane pane = Panes.Build;
@@ -207,9 +207,14 @@ namespace Cosmos.VisualStudio.Services
             return errors;
         }
 
-        private static void SaveAllDocuments()
+        /// <summary>
+        /// Writes the unsaved edits to disk, where the cosmos CLI reads them: the open documents, and
+        /// the projects, whose Project Properties are edited in memory and belong to no document.
+        /// </summary>
+        public void SaveAll()
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            package.Workspace.SaveProjects();
             try
             {
                 (Package.GetGlobalService(typeof(SDTE)) as DTE)?.Documents?.SaveAll();

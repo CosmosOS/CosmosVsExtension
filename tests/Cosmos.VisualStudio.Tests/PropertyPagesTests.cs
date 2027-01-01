@@ -159,9 +159,20 @@ namespace Cosmos.VisualStudio.Tests
             Assert.Equal(
                 new[] { "Interrupts", "Timer", "Keyboard", "Mouse", "Network", "Scheduler", "PCI", "Storage", "Fat", "Usb", "Audio", "Graphics", "UART" }
                     .Select(f => "CosmosEnable" + f),
-                kernel.Properties.OfType<BoolProperty>().Select(p => p.Name));
+                kernel.Properties.OfType<BoolProperty>().Where(p => p.Category == "Features").Select(p => p.Name));
             Assert.Null(kernel.Properties.Single(p => p.Name == "CosmosKernelClass").DataSource);
             Assert.Equal("ProjectFile", kernel.DataSource.Persistence);
+        }
+
+        [Fact]
+        public void OptimizeIsNotWrittenByTheProjectFileSourceAndHidesUnderAnOlderSdk()
+        {
+            Rule kernel = KernelPropertyPages.CreateRules().Single(r => r.Name == KernelPropertyPages.KernelPage);
+            BaseProperty optimize = kernel.Properties.Single(p => p.Name == "CosmosOptimize");
+
+            // The project file source would write it for Release as well.
+            Assert.Equal(KernelPropertyPages.OptimizePersistence, optimize.DataSource.Persistence);
+            Assert.Equal("(has-project-capability \"CosmosOptimize\")", optimize.Metadata.Single(m => m.Name == "VisibilityCondition").Value);
         }
 
         [Fact]
@@ -171,7 +182,19 @@ namespace Cosmos.VisualStudio.Tests
 
             XElement itemGroup = targets.Root.Elements("ItemGroup").Single();
             Assert.Equal("'$(UsingCosmosSdk)' == 'true'", (string)itemGroup.Attribute("Condition"));
-            Assert.Equal(KernelPropertyPages.Capability, (string)itemGroup.Elements("ProjectCapability").Single().Attribute("Include"));
+            Assert.Equal(KernelPropertyPages.Capability, (string)itemGroup.Elements("ProjectCapability").Single(c => c.Attribute("Condition") == null).Attribute("Include"));
+        }
+
+        [Fact]
+        public void SwitchesShownUnderACapabilityAreTheOnesTheTargetsDeclare()
+        {
+            XDocument targets = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "BuildSystem", "Cosmos.DesignTime.targets"));
+            var declared = targets.Descendants("ProjectCapability").Where(c => c.Attribute("Condition") != null).ToList();
+            IEnumerable<string> used = KernelPropertyPages.CreateRules().SelectMany(r => r.Properties).SelectMany(p => p.Metadata)
+                .SelectMany(m => Regex.Matches(m.Value, "has-project-capability \"([^\"]+)\"")).Select(m => m.Groups[1].Value);
+
+            Assert.Equal(declared.Select(c => (string)c.Attribute("Include")).OrderBy(n => n), used.Distinct().OrderBy(n => n));
+            Assert.All(declared, c => Assert.Equal("'$(" + (string)c.Attribute("Include") + ")' != ''", (string)c.Attribute("Condition")));
         }
     }
 }
